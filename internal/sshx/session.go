@@ -3,6 +3,7 @@ package sshx
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -134,6 +135,14 @@ func (s *Session) Run(ctx context.Context, class Class, cmd string, args []strin
 		// values are redacted from stderr before it's returned or wrapped
 		// (and from LiveStderr as it streams, above).
 		result.Stderr = redactEnvValues(result.Stderr, opts.Env)
+		// A client-side timeout leaves ExitCode at 0 (the process never
+		// reported one), so "exit 0" plus teardown noise would read as a
+		// remote failure. Name the timeout instead, and keep
+		// DeadlineExceeded wrapped for IsTransientConnectionError.
+		if errors.Is(err, context.DeadlineExceeded) {
+			return result, fmt.Errorf("%s %v over ssh session: no response within %s, killed client-side: %w (stderr: %s)",
+				cmd, args, effectiveTimeout(opts.Timeout), context.DeadlineExceeded, result.Stderr)
+		}
 		return result, fmt.Errorf("%s %v over ssh session: exit %d: %s", cmd, args, result.ExitCode, result.Stderr)
 	}
 	return result, nil

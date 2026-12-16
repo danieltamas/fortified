@@ -259,7 +259,7 @@ func verifyPostgres(ctx context.Context, d Deps, image, dumpPath string, dm stat
 	loadScript := fmt.Sprintf(
 		"grep -vE '^(CREATE ROLE postgres;|ALTER ROLE postgres WITH)' %s | docker exec -i -u postgres %s psql -v ON_ERROR_STOP=1",
 		shellSingleQuote(dumpPath), name)
-	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{}); err != nil {
+	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{Timeout: sshx.LongRunningTimeout}); err != nil {
 		return fmt.Errorf("load restored dump into throwaway container: %w", err)
 	}
 
@@ -299,7 +299,7 @@ func verifyMariaDB(ctx context.Context, d Deps, image, dumpPath string, dm state
 	defer removeThrowawayContainer(ctx, d, name)
 
 	loadScript := fmt.Sprintf(`docker exec -e MYSQL_PWD -i %s mysql -u root < %s`, name, shellSingleQuote(dumpPath))
-	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{Env: []string{"MYSQL_PWD=" + password}}); err != nil {
+	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{Env: []string{"MYSQL_PWD=" + password}, Timeout: sshx.LongRunningTimeout}); err != nil {
 		return fmt.Errorf("load restored dump into throwaway container: %w", err)
 	}
 
@@ -326,7 +326,7 @@ func verifyNativeMariaDB(ctx context.Context, d Deps, image, dumpPath string, dm
 	defer removeThrowawayContainer(ctx, d, name)
 
 	loadScript := fmt.Sprintf(`docker exec -e MYSQL_PWD -i %s mysql -u root < %s`, name, shellSingleQuote(dumpPath))
-	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{Env: []string{"MYSQL_PWD=" + throwawayPassword}}); err != nil {
+	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{Env: []string{"MYSQL_PWD=" + throwawayPassword}, Timeout: sshx.LongRunningTimeout}); err != nil {
 		return fmt.Errorf("load restored dump into throwaway container: %w", err)
 	}
 
@@ -353,7 +353,7 @@ func verifyCockroachDB(ctx context.Context, d Deps, image, dumpPath string, dm s
 	defer removeThrowawayContainer(ctx, d, name)
 
 	loadScript := fmt.Sprintf("docker exec -i %s /cockroach/cockroach sql --insecure < %s", name, shellSingleQuote(dumpPath))
-	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{}); err != nil {
+	if _, err := d.Target.Run(ctx, sshx.Mutating, "sh", []string{"-c", loadScript}, sshx.RunOptions{Timeout: sshx.LongRunningTimeout}); err != nil {
 		return fmt.Errorf("load restored dump into throwaway container: %w", err)
 	}
 

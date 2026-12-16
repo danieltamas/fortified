@@ -95,7 +95,7 @@ func (b Backend) nativePostgresQuery(ctx context.Context, resolvedAuth, database
 		}
 		psqlArgs += " -tAc " + shellSingleQuote(query)
 
-		result, err := b.Runner.Run(ctx, sshx.ReadOnly, "su", []string{"-", "postgres", "-c", psqlArgs}, sshx.RunOptions{})
+		result, err := b.Runner.Run(ctx, sshx.ReadOnly, "su", []string{"-", "postgres", "-c", psqlArgs}, sshx.RunOptions{Timeout: sshx.LongRunningTimeout})
 		if err != nil {
 			return "", err
 		}
@@ -108,7 +108,8 @@ func (b Backend) nativePostgresQuery(ctx context.Context, resolvedAuth, database
 	}
 	script := fmt.Sprintf(`PGPASSWORD="$PGPASSWORD" psql -h 127.0.0.1 -U postgres%s -tAc %s`, dbFlag, shellSingleQuote(query))
 	result, err := b.Runner.Run(ctx, sshx.ReadOnly, "sh", []string{"-c", script}, sshx.RunOptions{
-		Env: []string{"PGPASSWORD=" + resolvedAuth},
+		Env:     []string{"PGPASSWORD=" + resolvedAuth},
+		Timeout: sshx.LongRunningTimeout,
 	})
 	if err != nil {
 		return "", err
@@ -254,7 +255,7 @@ func (b Backend) dumpNativeMySQL(ctx context.Context, dumpPath, resolvedAuth str
 func (b Backend) nativeMySQLQuery(ctx context.Context, resolvedAuth, query string) (string, error) {
 	if resolvedAuth == "" {
 		args := []string{"--defaults-file=" + nativeMySQLDebianCnf, "-N", "-B", "-e", query}
-		result, err := b.Runner.Run(ctx, sshx.ReadOnly, "mysql", args, sshx.RunOptions{})
+		result, err := b.Runner.Run(ctx, sshx.ReadOnly, "mysql", args, sshx.RunOptions{Timeout: sshx.LongRunningTimeout})
 		if err != nil {
 			return "", err
 		}
@@ -263,7 +264,8 @@ func (b Backend) nativeMySQLQuery(ctx context.Context, resolvedAuth, query strin
 
 	script := fmt.Sprintf(`MYSQL_PWD="$MYSQL_PWD" mysql -N -B -h 127.0.0.1 -u root -e %s`, shellSingleQuote(query))
 	result, err := b.Runner.Run(ctx, sshx.ReadOnly, "sh", []string{"-c", script}, sshx.RunOptions{
-		Env: []string{"MYSQL_PWD=" + resolvedAuth},
+		Env:     []string{"MYSQL_PWD=" + resolvedAuth},
+		Timeout: sshx.LongRunningTimeout,
 	})
 	if err != nil {
 		return "", err

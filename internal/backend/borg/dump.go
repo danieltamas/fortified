@@ -371,7 +371,7 @@ func (b Backend) postgresQuery(ctx context.Context, container, resolvedAuth, use
 			args = append(args, "-d", database)
 		}
 		args = append(args, "-tAc", query)
-		result, err := b.Runner.Run(ctx, sshx.ReadOnly, "docker", args, sshx.RunOptions{})
+		result, err := b.Runner.Run(ctx, sshx.ReadOnly, "docker", args, sshx.RunOptions{Timeout: sshx.LongRunningTimeout})
 		if err != nil {
 			return "", err
 		}
@@ -391,7 +391,8 @@ func (b Backend) postgresQuery(ctx context.Context, container, resolvedAuth, use
 	script := fmt.Sprintf(`docker exec -e PGPASSWORD %s psql -h 127.0.0.1 -U %s%s -tAc %s`,
 		container, shellSingleQuote(user), dbFlag, shellSingleQuote(query))
 	result, err := b.Runner.Run(ctx, sshx.ReadOnly, "sh", []string{"-c", script}, sshx.RunOptions{
-		Env: []string{"PGPASSWORD=" + resolvedAuth},
+		Env:     []string{"PGPASSWORD=" + resolvedAuth},
+		Timeout: sshx.LongRunningTimeout,
 	})
 	if err != nil {
 		return "", err
@@ -510,7 +511,8 @@ func parseCountLines(container, output string) (map[string]int64, error) {
 func (b Backend) mysqlQuery(ctx context.Context, container, password, query string) (string, error) {
 	script := fmt.Sprintf(`docker exec -e MYSQL_PWD %s mysql -N -B -u root -e %s`, container, shellSingleQuote(query))
 	result, err := b.Runner.Run(ctx, sshx.ReadOnly, "sh", []string{"-c", script}, sshx.RunOptions{
-		Env: []string{"MYSQL_PWD=" + password},
+		Env:     []string{"MYSQL_PWD=" + password},
+		Timeout: sshx.LongRunningTimeout,
 	})
 	if err != nil {
 		return "", err

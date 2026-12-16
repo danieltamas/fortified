@@ -102,10 +102,7 @@ type ExecRunner struct{}
 // runs the command; classification is what audit/dry-run wrappers act
 // on further up the call chain.
 func (ExecRunner) Run(ctx context.Context, _ Class, cmd string, args []string, opts RunOptions) (Result, error) {
-	timeout := opts.Timeout
-	if timeout == 0 {
-		timeout = DefaultTimeout
-	}
+	timeout := effectiveTimeout(opts.Timeout)
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -160,6 +157,13 @@ func (ExecRunner) Run(ctx context.Context, _ Class, cmd string, args []string, o
 }
 
 var _ Runner = ExecRunner{}
+
+func effectiveTimeout(timeout time.Duration) time.Duration {
+	if timeout == 0 {
+		return DefaultTimeout
+	}
+	return timeout
+}
 
 // Target identifies a server reachable over SSH. Building the actual
 // ssh invocation is Session's job (session.go) — Target is just the

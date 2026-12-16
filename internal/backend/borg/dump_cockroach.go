@@ -173,7 +173,7 @@ func (b Backend) cockroachQuery(ctx context.Context, container, database, query 
 		args = append(args, "-d", database)
 	}
 	args = append(args, "-e", query)
-	result, err := b.Runner.Run(ctx, sshx.ReadOnly, "docker", args, sshx.RunOptions{})
+	result, err := b.Runner.Run(ctx, sshx.ReadOnly, "docker", args, sshx.RunOptions{Timeout: sshx.LongRunningTimeout})
 	if err != nil {
 		return "", err
 	}
