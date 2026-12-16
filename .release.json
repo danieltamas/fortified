@@ -1,0 +1,18 @@
+{
+  "branch": "main",
+  "log": "LOG.md",
+  "architecture": "SPEC.md",
+  "test": [
+    "test -z \"$(gofmt -l .)\"",
+    "rmj run -- env CGO_ENABLED=0 go vet ./...",
+    "rmj run -- env CGO_ENABLED=0 go test ./..."
+  ],
+  "build": [],
+  "assets": [],
+  "githubRelease": false,
+  "verify": [
+    "for i in $(seq 60); do id=$(gh run list --workflow release.yml --branch {tag} --limit 1 --json databaseId --jq '.[0].databaseId // empty'); [ -n \"$id\" ] && break; sleep 5; done; test -n \"$id\" && gh run watch \"$id\" --exit-status --interval 15",
+    "test \"$(gh release view {tag} --json assets --jq '.assets | length')\" = 5",
+    "d=$(mktemp -d) && gh release download {tag} -D \"$d\" -p 'fortified_{version}_darwin_arm64.tar.gz' -p checksums.txt && cd \"$d\" && shasum -a 256 --ignore-missing -c checksums.txt && tar -xzf fortified_{version}_darwin_arm64.tar.gz fortified && ./fortified version | grep -q '{version}'"
+  ]
+}
