@@ -42,6 +42,11 @@ func lockPath(dir, serverID string) string {
 // is lock-exempt by design.
 func WithLock(dir, serverID, command string, wait bool, fn func() error) error {
 	path := lockPath(dir, serverID)
+	// flock(2) succeeds on a directory on macOS but not on Linux; refuse
+	// anything but a regular file up front so both fail at acquisition.
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("state: acquire lock for %s: %s is not a regular file", serverID, path)
+	}
 	fl := flock.New(path)
 
 	var locked bool
